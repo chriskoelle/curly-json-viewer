@@ -5,6 +5,8 @@ case/regex toggles, JSONPath filtering, path-to-clipboard status bar, light/dark
 theme toggle. Registers as a handler for `.json` files so it can be set as the
 default app.
 
+<img width="1212" height="924" alt="screenshot" src="https://github.com/user-attachments/assets/1c518fc0-ce2e-4583-98c5-de74dccd83c6" />
+
 ## Architecture
 
 - `src/viewer.html` — the entire UI: a virtualized tree (only visible rows are in
