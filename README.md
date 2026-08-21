@@ -5,7 +5,7 @@ case/regex toggles, JSONPath filtering, path-to-clipboard status bar, light/dark
 theme toggle. Registers as a handler for `.json` files so it can be set as the
 default app.
 
-<img width="1212" height="924" alt="screenshot" src="docs/screenshot.png" />
+<img width="1212" height="944" alt="screenshot" src="docs/screenshot.png" />
 
 ## Architecture
 
