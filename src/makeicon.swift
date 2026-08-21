@@ -62,7 +62,7 @@ func drawDoc(_ px: Int) -> NSImage {
     braces.draw(at: NSPoint(x: (s - bs.width) / 2, y: (s - bs.height) / 2 + s * 0.04), withAttributes: bAttrs)
 
     let label = "JSON" as NSString
-    let lFont = NSFont.monospacedSystemFont(ofSize: s * 0.11, weight: .bold)
+    let lFont = NSFont.monospacedSystemFont(ofSize: s * 0.13, weight: .bold)
     let lAttrs: [NSAttributedString.Key: Any] = [.font: lFont,
                                                  .foregroundColor: NSColor(calibratedWhite: 0.55, alpha: 1)]
     let ls = label.size(withAttributes: lAttrs)
