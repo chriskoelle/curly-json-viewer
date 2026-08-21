@@ -1,0 +1,511 @@
+<meta charset="utf-8">
+<title>Curly JSON Viewer</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d1d1f; --muted: #86868b;
+    --bar-bg: #f5f5f7; --border: #d9d9de;
+    --row-hover: #f2f2f5; --row-sel: #d6e6fa;
+    --str: #1c63c8; --num: #0e7a5f; --bool: #b25000; --null: #9d34c9;
+    --mark-bg: #ffe89a; --mark-cur: #ffb84d;
+    --input-bg: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1e1e20; --fg: #e8e8ea; --muted: #98989f;
+      --bar-bg: #2a2a2d; --border: #3d3d42;
+      --row-hover: #29292d; --row-sel: #2b4562;
+      --str: #6cb0ff; --num: #4fd0a8; --bool: #ffab66; --null: #d489f0;
+      --mark-bg: #6b5b18; --mark-cur: #8a6a1a;
+      --input-bg: #1e1e20;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1e1e20; --fg: #e8e8ea; --muted: #98989f;
+    --bar-bg: #2a2a2d; --border: #3d3d42;
+    --row-hover: #29292d; --row-sel: #2b4562;
+    --str: #6cb0ff; --num: #4fd0a8; --bool: #ffab66; --null: #d489f0;
+    --mark-bg: #6b5b18; --mark-cur: #8a6a1a;
+    --input-bg: #1e1e20;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 13px -apple-system, system-ui, sans-serif;
+    display: flex; flex-direction: column;
+  }
+
+  #toolbar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 8px; background: var(--bar-bg);
+    border-bottom: 1px solid var(--border); flex: none;
+  }
+  .tbtn {
+    font: 12px ui-monospace, "SF Mono", monospace;
+    height: 24px; padding: 0 7px; line-height: 22px;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--input-bg); color: var(--muted); cursor: pointer;
+  }
+  select.tbtn { -webkit-appearance: none; appearance: none; padding-right: 18px;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="10" viewBox="0 0 8 10"><path d="M1 3.5 4 .8l3 2.7M1 6.5 4 9.2l3-2.7" fill="none" stroke="%23888" stroke-width="1.2"/></svg>');
+    background-repeat: no-repeat; background-position: right 5px center; }
+  .tbtn.on { color: var(--str); border-color: var(--str); background-color: var(--row-sel); }
+  #toolbar input {
+    font: 12px ui-monospace, "SF Mono", monospace;
+    height: 24px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--input-bg); color: var(--fg); outline: none;
+  }
+  #toolbar input:focus { border-color: var(--str); }
+  #toolbar input.err { border-color: #d0342c; }
+  #findInput { flex: 2 1 200px; }
+  #pathInput { flex: 3 1 320px; }
+  #findCount, #pathCount { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  #findCount:empty, #pathCount:empty { display: none; }
+  .sep { width: 1px; align-self: stretch; background: var(--border); }
+
+  #tree { flex: 1; overflow: auto; position: relative; outline: none; }
+  #spacer { position: absolute; top: 0; left: 0; width: 1px; }
+  #rows { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
+  .row {
+    height: 22px; line-height: 22px; white-space: nowrap;
+    font: 12px ui-monospace, "SF Mono", monospace;
+    cursor: default; padding-right: 16px;
+  }
+  .row:hover { background: var(--row-hover); }
+  .row.sel { background: var(--row-sel); }
+  .row.cur mark { background: var(--mark-cur); }
+  .tw { display: inline-block; width: 16px; text-align: center; color: var(--muted);
+        font-size: 9px; cursor: pointer; user-select: none; }
+  .k { }
+  .colon { color: var(--muted); }
+  .v.str { color: var(--str); } .v.num { color: var(--num); }
+  .v.bool { color: var(--bool); } .v.null { color: var(--null); }
+  .cnt { color: var(--muted); font-size: 11px; margin-left: 6px; }
+  mark { background: var(--mark-bg); color: inherit; border-radius: 2px; }
+
+  #statusbar {
+    display: flex; align-items: center; gap: 14px;
+    padding: 4px 10px; background: var(--bar-bg);
+    border-top: 1px solid var(--border);
+    font: 11px ui-monospace, "SF Mono", monospace; color: var(--muted);
+    flex: none; min-height: 24px;
+  }
+  #selPath { color: var(--fg); cursor: pointer; overflow: hidden; text-overflow: ellipsis;
+             white-space: nowrap; min-width: 0; }
+  #selPath:hover { color: var(--str); }
+  .grow { flex: 1; }
+  #statusbar .st { white-space: nowrap; }
+
+  #overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 15px; text-align: center; padding: 40px;
+    background: var(--bg); z-index: 5; white-space: pre-wrap;
+  }
+  #overlay.hidden { display: none; }
+  body.dragging #overlay, body.dragging #tree { outline: 2px dashed var(--str); outline-offset: -6px; }
+</style>
+
+<div id="toolbar">
+  <button id="caseBtn" class="tbtn" title="Match case">Aa</button>
+  <button id="regexBtn" class="tbtn" title="Regular expression">.*</button>
+  <input id="findInput" placeholder="Find" spellcheck="false">
+  <span id="findCount"></span>
+  <button id="prevBtn" class="tbtn" title="Previous match (⇧↩)">‹</button>
+  <button id="nextBtn" class="tbtn" title="Next match (↩)">›</button>
+  <span class="sep"></span>
+  <input id="pathInput" placeholder="JSONPath — e.g. $.events[?(@.scanEventCode=='918')]" spellcheck="false">
+  <span id="pathCount"></span>
+  <button id="clearPathBtn" class="tbtn" title="Clear filter (⎋)" hidden>✕</button>
+  <span class="sep"></span>
+  <select id="themeSel" class="tbtn" title="Theme">
+    <option value="auto">◐ System</option>
+    <option value="light">☀ Light</option>
+    <option value="dark">☾ Dark</option>
+  </select>
+</div>
+
+<div id="tree" tabindex="0">
+  <div id="spacer"></div>
+  <div id="rows"></div>
+  <div id="overlay">Drop a JSON file here — or press ⌘O</div>
+</div>
+
+<div id="statusbar">
+  <span id="selPath" title="Click to copy path"></span>
+  <span class="grow"></span>
+  <span class="st" id="stFormat"></span>
+  <span class="st" id="stSize"></span>
+  <span class="st" id="stCount"></span>
+</div>
+
+<script src="jsonpath-plus.umd.cjs"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const tree = $('tree'), rowsEl = $('rows'), spacer = $('spacer'), overlay = $('overlay');
+const ROW = 22, OVERSCAN = 12;
+const nf = new Intl.NumberFormat('en-US');
+const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+let doc = null;            // parsed JSON
+let docName = '', docBytes = 0;
+let totalCount = 0;        // all nodes in the full document
+let topNodes = [];         // current top-level rows (full doc or filter results)
+let visible = [];
+let selected = null;
+let filtered = false;
+
+let query = '', matchSet = new Set(), matches = [], matchIdx = -1, findRe = null;
+
+// ---------- tree model ----------
+function makeNode(key, value, depth, parent) {
+  totalCount++;
+  const n = { k: key, v: value, d: depth, p: parent, ch: null, ex: false, t: 'null', basePath: null };
+  if (value === null) n.t = 'null';
+  else if (Array.isArray(value)) {
+    n.t = 'arr';
+    n.ch = value.map((v, i) => makeNode(i, v, depth + 1, n));
+  } else if (typeof value === 'object') {
+    n.t = 'obj';
+    n.ch = Object.keys(value).map(k => makeNode(k, value[k], depth + 1, n));
+  }
+  else if (typeof value === 'string') n.t = 'str';
+  else if (typeof value === 'number') n.t = 'num';
+  else if (typeof value === 'boolean') n.t = 'bool';
+  return n;
+}
+
+function keyLabel(n) {
+  if (n.basePath !== null) return n.basePath;
+  if (n.k === null) return '$';
+  return n.p && n.p.t === 'arr' ? '[' + n.k + ']' : String(n.k);
+}
+
+function nodePath(n) {
+  const segs = [];
+  let cur = n;
+  while (cur) {
+    if (cur.basePath !== null) { segs.unshift(cur.basePath); return segs.join(''); }
+    if (cur.k === null) break; // hidden document root
+    if (cur.p && cur.p.t === 'arr') segs.unshift('[' + cur.k + ']');
+    else segs.unshift(IDENT.test(String(cur.k)) ? '.' + cur.k : "['" + String(cur.k).replace(/'/g, "\\'") + "']");
+    cur = cur.p;
+  }
+  return '$' + segs.join('');
+}
+
+function rebuildVisible() {
+  visible = [];
+  const stack = [];
+  for (let i = topNodes.length - 1; i >= 0; i--) stack.push(topNodes[i]);
+  while (stack.length) {
+    const n = stack.pop();
+    visible.push(n);
+    if (n.ch && n.ex) for (let i = n.ch.length - 1; i >= 0; i--) stack.push(n.ch[i]);
+  }
+  spacer.style.height = visible.length * ROW + 'px';
+  render();
+}
+
+// ---------- rendering ----------
+function esc(s) {
+  return s.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;');
+}
+function highlight(s) {
+  if (!findRe) return esc(s);
+  findRe.lastIndex = 0;
+  let out = '', last = 0, m, guard = 0;
+  while ((m = findRe.exec(s)) && guard++ < 1000) {
+    if (m[0] === '') { findRe.lastIndex++; continue; }
+    out += esc(s.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>';
+    last = m.index + m[0].length;
+  }
+  return out + esc(s.slice(last));
+}
+function valueHTML(n) {
+  if (n.t === 'obj') return '<span class="cnt">(' + n.ch.length + ')</span>';
+  if (n.t === 'arr') return '<span class="cnt">[' + n.ch.length + ']</span>';
+  let raw, cls = n.t;
+  if (n.t === 'str') raw = '"' + n.v + '"';
+  else if (n.t === 'null') raw = 'null';
+  else raw = String(n.v);
+  if (raw.length > 500) raw = raw.slice(0, 500) + '…';
+  const hl = matchSet.has(n) ? highlight(raw) : esc(raw);
+  return '<span class="v ' + cls + '">' + hl + '</span>';
+}
+function rowHTML(n) {
+  const pad = 8 + n.d * 16;
+  const tw = n.ch ? '<span class="tw">' + (n.ex ? '▼' : '▶') + '</span>'
+                  : '<span class="tw"></span>';
+  const kRaw = keyLabel(n);
+  const kHtml = matchSet.has(n) ? highlight(kRaw) : esc(kRaw);
+  return '<div class="row' + (n === selected ? ' sel' : '') +
+    (matches[matchIdx] === n ? ' cur' : '') + '" style="padding-left:' + pad + 'px">' +
+    tw + '<span class="k">' + kHtml + '</span> <span class="colon">:</span> ' + valueHTML(n) + '</div>';
+}
+function render() {
+  const first = Math.max(0, Math.floor(tree.scrollTop / ROW) - OVERSCAN);
+  const last = Math.min(visible.length, Math.ceil((tree.scrollTop + tree.clientHeight) / ROW) + OVERSCAN);
+  let html = '';
+  for (let i = first; i < last; i++) html += rowHTML(visible[i]);
+  rowsEl.innerHTML = html;
+  rowsEl.style.transform = 'translateY(' + first * ROW + 'px)';
+  rowsEl.dataset.first = first;
+}
+tree.addEventListener('scroll', render);
+window.addEventListener('resize', render);
+
+// ---------- interaction ----------
+function nodeAt(el) {
+  const rowEl = el.closest('.row');
+  if (!rowEl) return null;
+  const idx = +rowsEl.dataset.first + Array.prototype.indexOf.call(rowsEl.children, rowEl);
+  return visible[idx] || null;
+}
+function setExpandedDeep(n, ex) {
+  n.ex = ex;
+  if (n.ch) for (const c of n.ch) if (c.ch) setExpandedDeep(c, ex);
+}
+tree.addEventListener('click', e => {
+  const n = nodeAt(e.target);
+  if (!n) return;
+  select(n);
+  if (e.target.classList.contains('tw') && n.ch) {
+    if (e.altKey) setExpandedDeep(n, !n.ex); else n.ex = !n.ex;
+    rebuildVisible();
+  }
+});
+tree.addEventListener('dblclick', e => {
+  const n = nodeAt(e.target);
+  if (n && n.ch) { n.ex = !n.ex; rebuildVisible(); }
+});
+function select(n) {
+  selected = n;
+  $('selPath').textContent = n ? nodePath(n) : '';
+  render();
+}
+function scrollToIndex(idx) {
+  const top = idx * ROW, bot = top + ROW;
+  if (top < tree.scrollTop) tree.scrollTop = top - ROW * 3;
+  else if (bot > tree.scrollTop + tree.clientHeight) tree.scrollTop = bot - tree.clientHeight + ROW * 3;
+}
+function reveal(n) {
+  for (let p = n.p; p; p = p.p) p.ex = true;
+  rebuildVisible();
+  const idx = visible.indexOf(n);
+  if (idx >= 0) scrollToIndex(idx);
+  select(n);
+}
+tree.addEventListener('keydown', e => {
+  if (!selected || !visible.length) return;
+  let idx = visible.indexOf(selected);
+  if (e.key === 'ArrowDown') { if (idx < visible.length - 1) { select(visible[idx + 1]); scrollToIndex(idx + 1); } }
+  else if (e.key === 'ArrowUp') { if (idx > 0) { select(visible[idx - 1]); scrollToIndex(idx - 1); } }
+  else if (e.key === 'ArrowRight') {
+    if (selected.ch && !selected.ex) { selected.ex = true; rebuildVisible(); }
+    else if (selected.ch && selected.ch.length) { select(selected.ch[0]); scrollToIndex(idx + 1); }
+  } else if (e.key === 'ArrowLeft') {
+    if (selected.ch && selected.ex) { selected.ex = false; rebuildVisible(); }
+    else if (selected.p) reveal(selected.p);
+  } else if (e.key === 'Enter' && selected.ch) { selected.ex = !selected.ex; rebuildVisible(); }
+  else return;
+  e.preventDefault();
+});
+$('selPath').addEventListener('click', () => {
+  const t = $('selPath').textContent;
+  if (!t) return;
+  navigator.clipboard && navigator.clipboard.writeText(t).catch(() => {});
+});
+
+// ---------- search ----------
+function buildRegex() {
+  const cs = $('caseBtn').classList.contains('on');
+  const rx = $('regexBtn').classList.contains('on');
+  if (!query) return null;
+  const src = rx ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(src, 'g' + (cs ? '' : 'i'));
+}
+function nodeText(n) {
+  let t = n.basePath !== null ? n.basePath : (n.p && n.p.t === 'arr' ? '' : String(n.k));
+  if (!n.ch) {
+    if (n.t === 'str') t += '\u0000"' + n.v + '"';
+    else t += '\u0000' + (n.t === 'null' ? 'null' : String(n.v));
+  }
+  return t;
+}
+function runSearch(jump) {
+  matchSet = new Set(); matches = []; matchIdx = -1; findRe = null;
+  $('findInput').classList.remove('err');
+  if (query) {
+    try { findRe = buildRegex(); }
+    catch (e) { $('findInput').classList.add('err'); $('findCount').textContent = ''; render(); return; }
+    const stack = [];
+    for (let i = topNodes.length - 1; i >= 0; i--) stack.push(topNodes[i]);
+    while (stack.length) {
+      const n = stack.pop();
+      findRe.lastIndex = 0;
+      if (findRe.test(nodeText(n))) { matchSet.add(n); matches.push(n); }
+      if (n.ch) for (let i = n.ch.length - 1; i >= 0; i--) stack.push(n.ch[i]);
+    }
+  }
+  $('findCount').textContent = query ? (matches.length ? '1 / ' + nf.format(matches.length) : '0 matches') : '';
+  if (matches.length && jump) { matchIdx = 0; reveal(matches[0]); }
+  else render();
+}
+function step(dir) {
+  if (!matches.length) return;
+  matchIdx = (matchIdx + dir + matches.length) % matches.length;
+  $('findCount').textContent = nf.format(matchIdx + 1) + ' / ' + nf.format(matches.length);
+  reveal(matches[matchIdx]);
+}
+let findTimer = null;
+$('findInput').addEventListener('input', () => {
+  query = $('findInput').value;
+  clearTimeout(findTimer);
+  findTimer = setTimeout(() => runSearch(true), 180);
+});
+$('findInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') step(e.shiftKey ? -1 : 1);
+  else if (e.key === 'Escape') { $('findInput').value = ''; query = ''; runSearch(false); tree.focus(); }
+});
+$('nextBtn').addEventListener('click', () => step(1));
+$('prevBtn').addEventListener('click', () => step(-1));
+for (const id of ['caseBtn', 'regexBtn'])
+  $(id).addEventListener('click', () => { $(id).classList.toggle('on'); runSearch(true); });
+
+// ---------- JSONPath filter ----------
+function displayPath(p) {
+  // "$['events'][2]['imbSerialNumber']" -> "$.events[2].imbSerialNumber"
+  return p.replace(/\['([^'\\]*)'\]/g, (m, key) => IDENT.test(key) ? '.' + key : m);
+}
+function applyFilter() {
+  const q = $('pathInput').value.trim();
+  $('pathInput').classList.remove('err');
+  if (!q || q === '$') { clearFilter(); return; }
+  if (!doc) return;
+  let results;
+  try {
+    results = JSONPath.JSONPath({ path: q, json: doc, resultType: 'all', wrap: true });
+  } catch (e) {
+    $('pathInput').classList.add('err');
+    $('pathCount').textContent = String(e.message || e).slice(0, 60);
+    return;
+  }
+  filtered = true;
+  const saved = totalCount; // keep full-doc count in status bar
+  topNodes = results.map(r => {
+    const n = makeNode(null, r.value, 0, null);
+    n.basePath = displayPath(r.path);
+    return n;
+  });
+  totalCount = saved;
+  for (const n of topNodes) if (n.ch) n.ex = true;
+  $('pathCount').textContent = nf.format(results.length) + ' result' + (results.length === 1 ? '' : 's');
+  $('clearPathBtn').hidden = false;
+  selected = null; $('selPath').textContent = '';
+  runSearch(false);
+  tree.scrollTop = 0;
+  rebuildVisible();
+}
+function clearFilter() {
+  if (!doc) return;
+  filtered = false;
+  setTopFromDoc();
+  $('pathCount').textContent = '';
+  $('clearPathBtn').hidden = true;
+  selected = null; $('selPath').textContent = '';
+  runSearch(false);
+  tree.scrollTop = 0;
+  rebuildVisible();
+}
+$('pathInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') applyFilter();
+  else if (e.key === 'Escape') { $('pathInput').value = ''; clearFilter(); tree.focus(); }
+});
+$('clearPathBtn').addEventListener('click', () => { $('pathInput').value = ''; clearFilter(); });
+
+// ---------- loading ----------
+let fullRoot = null;
+function setTopFromDoc() {
+  topNodes = fullRoot.ch ? fullRoot.ch : [fullRoot];
+}
+function formatBytes(b) {
+  return nf.format(b);
+}
+function loadText(text, name, bytes) {
+  let parsed;
+  try { parsed = JSON.parse(text); }
+  catch (e) {
+    overlay.textContent = 'Could not parse ' + name + '\n\n' + e.message;
+    overlay.classList.remove('hidden');
+    return;
+  }
+  doc = parsed; docName = name; docBytes = bytes != null ? bytes : text.length;
+  totalCount = 0;
+  fullRoot = makeNode(null, doc, -1, null); // depth -1 so children render at depth 0
+  totalCount -= 1; // don't count the hidden root
+  filtered = false;
+  $('pathInput').value = ''; $('pathCount').textContent = ''; $('clearPathBtn').hidden = true;
+  $('findInput').value = ''; query = '';
+  matchSet = new Set(); matches = []; matchIdx = -1; findRe = null;
+  $('findCount').textContent = '';
+  selected = null; $('selPath').textContent = '';
+  setTopFromDoc();
+  // expand the first level, like Dadroit
+  for (const n of topNodes) if (n.ch) n.ex = true;
+  $('stFormat').textContent = 'JSON';
+  $('stSize').textContent = 'Size: ' + formatBytes(docBytes);
+  $('stCount').textContent = 'Count: ' + nf.format(totalCount);
+  document.title = name;
+  overlay.classList.add('hidden');
+  tree.scrollTop = 0;
+  rebuildVisible();
+  tree.focus();
+}
+
+// Called from Swift after a file-open event; the file body is served at /doc.
+window.__openDocument = async meta => {
+  try {
+    const r = await fetch('jsonview://app/doc?t=' + Date.now());
+    const text = await r.text();
+    loadText(text, meta.name, meta.size);
+  } catch (e) {
+    overlay.textContent = 'Could not read ' + meta.name + '\n\n' + e;
+    overlay.classList.remove('hidden');
+  }
+};
+
+// Drag & drop
+document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dragging'); });
+document.addEventListener('dragleave', () => document.body.classList.remove('dragging'));
+document.addEventListener('drop', async e => {
+  e.preventDefault();
+  document.body.classList.remove('dragging');
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  loadText(await f.text(), f.name, f.size);
+});
+
+// Theme dropdown: System / Light / Dark
+function applyTheme(t) {
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+  $('themeSel').value = t;
+  try { window.webkit.messageHandlers.theme.postMessage(t); } catch (e) {} // native titlebar
+}
+let theme = 'auto';
+try { theme = localStorage.getItem('theme') || 'auto'; } catch (e) {}
+if (!['auto', 'light', 'dark'].includes(theme)) theme = 'auto';
+applyTheme(theme);
+$('themeSel').addEventListener('change', () => {
+  theme = $('themeSel').value;
+  applyTheme(theme);
+  try { localStorage.setItem('theme', theme); } catch (e) {}
+});
+
+// ⌘F focuses find
+document.addEventListener('keydown', e => {
+  if (e.metaKey && e.key === 'f') { e.preventDefault(); $('findInput').focus(); $('findInput').select(); }
+  if (e.metaKey && e.key === 'j') { e.preventDefault(); $('pathInput').focus(); $('pathInput').select(); }
+});
+</script>
