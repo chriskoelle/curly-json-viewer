@@ -138,8 +138,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let meta: [String: Any] = ["name": f.lastPathComponent, "size": size]
         guard let json = try? JSONSerialization.data(withJSONObject: meta),
               let jsonStr = String(data: json, encoding: .utf8) else { return }
+        // Our own DocIcon, not NSWorkspace's — IconServices caches stale type icons.
+        let docIcon = Bundle.main.url(forResource: "DocIcon", withExtension: "icns")
+            .flatMap { NSImage(contentsOf: $0) }
         updateTitlebar(text: "\(f.lastPathComponent) — Curly JSON Viewer",
-                       icon: NSWorkspace.shared.icon(forFile: f.path))
+                       icon: docIcon ?? NSWorkspace.shared.icon(forFile: f.path))
         webView.evaluateJavaScript("window.__openDocument(\(jsonStr))")
     }
 
