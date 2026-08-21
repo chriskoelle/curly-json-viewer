@@ -1,0 +1,101 @@
+{
+  "curliestThings": [
+    {
+      "rank": 1,
+      "name": "Curly braces",
+      "category": "typography",
+      "curlFactor": 9.8,
+      "essential": true,
+      "note": "You are looking at several hundred of them right now"
+    },
+    {
+      "rank": 2,
+      "name": "Curly fries",
+      "category": "food",
+      "curlFactor": 9.1,
+      "essential": true,
+      "note": "Superior to straight fries; this is not up for debate"
+    },
+    {
+      "rank": 3,
+      "name": "Curly Howard",
+      "category": "stooge",
+      "curlFactor": 8.7,
+      "essential": true,
+      "born": "1903-10-22",
+      "catchphrase": "nyuk nyuk nyuk"
+    },
+    {
+      "rank": 4,
+      "name": "Fiddlehead ferns",
+      "category": "botany",
+      "curlFactor": 8.4,
+      "essential": false,
+      "note": "Nature's own spiral, briefly edible"
+    },
+    {
+      "rank": 5,
+      "name": "Telephone cords",
+      "category": "obsolete technology",
+      "curlFactor": 7.9,
+      "essential": false,
+      "discontinued": "2009-04-01",
+      "note": "Ask your parents"
+    },
+    {
+      "rank": 6,
+      "name": "Pig tails",
+      "category": "zoology",
+      "curlFactor": 7.5,
+      "essential": false,
+      "note": "A full 360 degrees of commitment"
+    },
+    {
+      "rank": 7,
+      "name": "The @ symbol",
+      "category": "typography",
+      "curlFactor": 6.8,
+      "essential": true,
+      "note": "A lowercase a that would not stop"
+    },
+    {
+      "rank": 8,
+      "name": "Poodles",
+      "category": "zoology",
+      "curlFactor": 6.5,
+      "essential": false,
+      "hypoallergenic": true
+    },
+    {
+      "rank": 9,
+      "name": "Cursive capital Q",
+      "category": "typography",
+      "curlFactor": 5.9,
+      "essential": false,
+      "note": "Looks like a 2; nobody knows why"
+    },
+    {
+      "rank": 10,
+      "name": "Straight lines",
+      "category": "geometry",
+      "curlFactor": 0,
+      "essential": false,
+      "note": "Included as a control group"
+    }
+  ],
+  "honorableMentions": ["ribbon on gifts", "orange peels", "waves", "ampersands", "treble clefs"],
+  "curling": {
+    "isActuallyCurly": false,
+    "confusesPeopleAnyway": true,
+    "olympicSport": true,
+    "note": "The stone curls; the stone is not curly"
+  },
+  "stats": {
+    "totalThingsAudited": 847,
+    "averageCurlFactor": 7.06,
+    "straightLinesHarmed": 0,
+    "lastAudit": "2026-08-21T14:30:00-04:00",
+    "auditor": null,
+    "nextAudit": null
+  }
+}
