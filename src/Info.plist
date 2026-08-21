@@ -29,6 +29,8 @@
         <dict>
             <key>CFBundleTypeName</key>
             <string>JSON Document</string>
+            <key>CFBundleTypeIconFile</key>
+            <string>DocIcon</string>
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
             <key>LSHandlerRank</key>

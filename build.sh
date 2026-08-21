@@ -7,17 +7,18 @@ APP="build/Curly JSON Viewer.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-# Icon (only regenerated when missing)
-if [[ ! -f build/AppIcon.icns ]]; then
+# Icons (only regenerated when missing)
+if [[ ! -f build/AppIcon.icns || ! -f build/DocIcon.icns ]]; then
   swift src/makeicon.swift build
   iconutil -c icns build/AppIcon.iconset -o build/AppIcon.icns
-  rm -rf build/AppIcon.iconset
+  iconutil -c icns build/DocIcon.iconset -o build/DocIcon.icns
+  rm -rf build/AppIcon.iconset build/DocIcon.iconset
 fi
 
 swiftc -O -o "$APP/Contents/MacOS/Curly" src/main.swift
 
 cp src/Info.plist "$APP/Contents/"
-cp src/viewer.html vendor/jsonpath-plus.umd.cjs build/AppIcon.icns "$APP/Contents/Resources/"
+cp src/viewer.html vendor/jsonpath-plus.umd.cjs build/AppIcon.icns build/DocIcon.icns "$APP/Contents/Resources/"
 
 codesign --force --sign - "$APP"
 
