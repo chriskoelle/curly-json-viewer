@@ -55,18 +55,11 @@ func drawDoc(_ px: Int) -> NSImage {
     NSColor(calibratedWhite: 0.86, alpha: 1).setFill()
     foldPath.fill()
 
-    let braces = "{ }" as NSString
-    let bFont = NSFont.monospacedSystemFont(ofSize: s * 0.30, weight: .semibold)
+    let braces = "{}" as NSString
+    let bFont = NSFont.monospacedSystemFont(ofSize: s * 0.46, weight: .semibold)
     let bAttrs: [NSAttributedString.Key: Any] = [.font: bFont, .foregroundColor: brandBlue]
     let bs = braces.size(withAttributes: bAttrs)
-    braces.draw(at: NSPoint(x: (s - bs.width) / 2, y: (s - bs.height) / 2 + s * 0.04), withAttributes: bAttrs)
-
-    let label = "JSON" as NSString
-    let lFont = NSFont.monospacedSystemFont(ofSize: s * 0.16, weight: .bold)
-    let lAttrs: [NSAttributedString.Key: Any] = [.font: lFont,
-                                                 .foregroundColor: NSColor(calibratedWhite: 0.55, alpha: 1)]
-    let ls = label.size(withAttributes: lAttrs)
-    label.draw(at: NSPoint(x: (s - ls.width) / 2, y: y0 + s * 0.10), withAttributes: lAttrs)
+    braces.draw(at: NSPoint(x: (s - bs.width) / 2, y: (s - bs.height) / 2), withAttributes: bAttrs)
     img.unlockFocus()
     return img
 }
