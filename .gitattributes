@@ -1,0 +1,2 @@
+# The UI is one HTML file run inside the native Swift app; leave it out of the language stats so the repo reads as Swift.
+src/viewer.html linguist-detectable=false
