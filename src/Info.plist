@@ -7,7 +7,7 @@
     <key>CFBundleDisplayName</key>
     <string>Curly JSON Viewer</string>
     <key>CFBundleIdentifier</key>
-    <string>com.sharelocalmedia.curly</string>
+    <string>net.nohawk.curly</string>
     <key>CFBundleExecutable</key>
     <string>Curly</string>
     <key>CFBundlePackageType</key>
